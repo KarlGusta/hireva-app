@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/includes/auth.php';
@@ -33,7 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_resume'])) {
         } else {
             $error = 'Resume could not be found.';
         }
-
     } else {
         $error = 'Invalid resume selected.';
     }
@@ -53,7 +51,8 @@ $resumes = $stmt->fetchAll();
 
 $resumeCount = count($resumes);
 
-function e($value) {
+function e($value)
+{
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
@@ -94,7 +93,8 @@ function e($value) {
             color: #202124;
         }
 
-        button, input {
+        button,
+        input {
             font-family: inherit;
         }
 
@@ -149,7 +149,7 @@ function e($value) {
                 bottom: 0;
                 left: 0;
                 width: 270px;
-                box-shadow: 5px 0 20px rgba(0,0,0,0.08);
+                box-shadow: 5px 0 20px rgba(0, 0, 0, 0.08);
             }
         }
     </style>
@@ -170,7 +170,7 @@ function e($value) {
 
             <div class="px-3 mb-7">
                 <a href="create-resume.php"
-                   class="flex items-center gap-3 bg-[#c2e7ff] hover:bg-[#b3ddf7] text-[#001d35] rounded-2xl px-5 py-4 font-semibold text-sm shadow-sm transition">
+                    class="flex items-center gap-3 bg-[#c2e7ff] hover:bg-[#b3ddf7] text-[#001d35] rounded-2xl px-5 py-4 font-semibold text-sm shadow-sm transition">
                     <span class="text-xl">+</span>
                     Create Resume
                 </a>
@@ -221,8 +221,8 @@ function e($value) {
             <header class="h-20 bg-[#f6f8fc] flex items-center gap-4 px-4 md:px-7 sticky top-0 z-30">
 
                 <button onclick="toggleSidebar()"
-                        class="w-11 h-11 rounded-full hover:bg-gray-200 flex items-center justify-center text-xl"
-                        aria-label="Toggle navigation">
+                    class="w-11 h-11 rounded-full hover:bg-gray-200 flex items-center justify-center text-xl"
+                    aria-label="Toggle navigation">
                     ☰
                 </button>
 
@@ -241,15 +241,14 @@ function e($value) {
                             id="resumeSearch"
                             placeholder="Search your resumes..."
                             class="w-full bg-transparent border-none text-sm text-gray-700"
-                            autocomplete="off"
-                        >
+                            autocomplete="off">
 
                     </div>
 
                 </div>
 
                 <a href="subscription.php"
-                   class="hidden sm:block text-sm font-semibold text-gray-600 hover:text-blue-600">
+                    class="hidden sm:block text-sm font-semibold text-gray-600 hover:text-blue-600">
                     Upgrade plan
                 </a>
 
@@ -279,7 +278,7 @@ function e($value) {
                     </div>
 
                     <a href="create-resume.php"
-                       class="inline-flex items-center justify-center gap-2 bg-[#0b57d0] hover:bg-[#0842a0] text-white px-6 py-3 rounded-full text-sm font-semibold transition shadow-sm">
+                        class="inline-flex items-center justify-center gap-2 bg-[#0b57d0] hover:bg-[#0842a0] text-white px-6 py-3 rounded-full text-sm font-semibold transition shadow-sm">
                         <span class="text-lg">+</span>
                         Create Resume
                     </a>
@@ -350,7 +349,7 @@ function e($value) {
                         <?php foreach ($resumes as $resume): ?>
 
                             <div class="resume-card searchable-item bg-white border border-gray-200 rounded-2xl p-6"
-                                 data-title="<?= e(strtolower($resume['title'])) ?>">
+                                data-title="<?= e(strtolower($resume['title'])) ?>">
 
                                 <div class="flex items-start justify-between mb-6">
 
@@ -379,21 +378,21 @@ function e($value) {
                                 <div class="border-t border-gray-100 pt-4 flex flex-wrap gap-2">
 
                                     <a href="view-resume.php?id=<?= (int) $resume['id'] ?>"
-                                       class="flex-1 text-center bg-[#0b57d0] hover:bg-[#0842a0] text-white px-3 py-2.5 rounded-full text-sm font-semibold transition">
+                                        class="flex-1 text-center bg-[#0b57d0] hover:bg-[#0842a0] text-white px-3 py-2.5 rounded-full text-sm font-semibold transition">
                                         View
                                     </a>
 
                                     <a href="edit-resume.php?id=<?= (int) $resume['id'] ?>"
-                                       class="flex-1 text-center bg-[#f1f3f4] hover:bg-[#e8eaed] text-gray-700 px-3 py-2.5 rounded-full text-sm font-semibold transition">
+                                        class="flex-1 text-center bg-[#f1f3f4] hover:bg-[#e8eaed] text-gray-700 px-3 py-2.5 rounded-full text-sm font-semibold transition">
                                         Edit
                                     </a>
 
                                     <form method="POST"
-                                          action="resumes.php"
-                                          onsubmit="return confirm('Are you sure you want to delete this resume? This action cannot be undone.');">
+                                        action="resumes.php"
+                                        onsubmit="return confirm('Are you sure you want to delete this resume? This action cannot be undone.');">
 
                                         <input type="hidden" name="resume_id"
-                                               value="<?= (int) $resume['id'] ?>">
+                                            value="<?= (int) $resume['id'] ?>">
 
                                         <button
                                             type="submit"
@@ -436,7 +435,7 @@ function e($value) {
                         </p>
 
                         <a href="create-resume.php"
-                           class="inline-flex items-center gap-2 bg-[#0b57d0] hover:bg-[#0842a0] text-white px-7 py-3 rounded-full text-sm font-semibold transition">
+                            class="inline-flex items-center gap-2 bg-[#0b57d0] hover:bg-[#0842a0] text-white px-7 py-3 rounded-full text-sm font-semibold transition">
                             <span class="text-lg">+</span>
                             Create Your First Resume
                         </a>
@@ -451,6 +450,28 @@ function e($value) {
 
     </div>
 
+    <!-- Floating Support Button -->
+    <a
+        href="https://x.com/thekarlesi"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Contact Hireva support on X"
+        title="Contact Support"
+        class="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-110 no-print">
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="25"
+            height="25"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+        </svg>
+    </a>
+
     <script>
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('mobile-open');
@@ -462,12 +483,12 @@ function e($value) {
         const noResults = document.getElementById('noSearchResults');
 
         if (searchInput) {
-            searchInput.addEventListener('input', function () {
+            searchInput.addEventListener('input', function() {
 
                 const searchTerm = this.value.toLowerCase().trim();
                 let visibleCount = 0;
 
-                resumeCards.forEach(function (card) {
+                resumeCards.forEach(function(card) {
 
                     const title = card.dataset.title || '';
                     const matches = title.includes(searchTerm);
@@ -491,4 +512,5 @@ function e($value) {
     </script>
 
 </body>
+
 </html>
