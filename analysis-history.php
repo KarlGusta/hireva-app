@@ -26,9 +26,14 @@ $analyses = $stmt->fetchAll();
 
 $totalAnalyses = count($analyses);
 
-function history_escape($value) {
+function history_escape($value): string
+{
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
+
+$latestAnalysis = !empty($analyses)
+    ? date('d M Y', strtotime($analyses[0]['created_at']))
+    : 'Not available';
 
 ?>
 
@@ -43,198 +48,420 @@ function history_escape($value) {
 
     <script src="https://cdn.tailwindcss.com"></script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
-        body {
-            background: #f8fafc;
+        * {
+            box-sizing: border-box;
         }
 
-        .sidebar {
-            width: 250px;
-            min-height: 100vh;
+        body {
+            background: #f6f8fc;
+            color: #202124;
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+        }
+
+        .app-sidebar {
+            width: 260px;
+            min-width: 260px;
+            background: #f6f8fc;
+            border-right: 1px solid #e8eaed;
+            transition: width 0.25s ease, min-width 0.25s ease;
+            overflow: hidden;
+        }
+
+        .app-sidebar.collapsed {
+            width: 82px;
+            min-width: 82px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 18px;
+            margin: 3px 12px;
+            border-radius: 0 24px 24px 0;
+            color: #444746;
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: 0.2s ease;
+        }
+
+        .sidebar-link:hover {
+            background: #e9eef6;
+        }
+
+        .sidebar-link.active {
+            background: #d3e3fd;
+            color: #001d35;
+            font-weight: 700;
+        }
+
+        .sidebar-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .collapsed .sidebar-text,
+        .collapsed .sidebar-heading,
+        .collapsed .brand-name {
+            display: none;
+        }
+
+        .collapsed .sidebar-link {
+            justify-content: center;
+            padding: 13px 8px;
+            margin: 5px 10px;
+        }
+
+        .collapsed .sidebar-create {
+            font-size: 0;
+            justify-content: center;
+            padding: 13px;
+            margin: 10px;
+        }
+
+        .collapsed .sidebar-create::after {
+            content: "+";
+            font-size: 24px;
+        }
+
+        .top-search {
+            background: #e9eef6;
+            border: 1px solid transparent;
+            border-radius: 28px;
+            padding: 12px 20px;
+            width: 100%;
+            max-width: 580px;
+            outline: none;
+        }
+
+        .top-search:focus {
+            background: white;
+            border-color: #c2d7f5;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+
+        .content-card {
+            background: white;
+            border: 1px solid #e8eaed;
+            border-radius: 18px;
+        }
+
+        .primary-button {
+            background: #c2e7ff;
+            color: #001d35;
+            border-radius: 25px;
+            padding: 13px 22px;
+            font-weight: 700;
+            transition: 0.2s ease;
+        }
+
+        .primary-button:hover {
+            background: #a8d8f5;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 18px 22px;
+            text-align: left;
+        }
+
+        .history-table tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        .history-table tbody tr:hover {
+            background: #f8fafd;
+        }
+
+        .mobile-overlay {
+            display: none;
+        }
+
+        @media (max-width: 1023px) {
+            .app-sidebar {
+                position: fixed;
+                z-index: 50;
+                top: 0;
+                bottom: 0;
+                left: -270px;
+                width: 260px;
+                min-width: 260px;
+                transition: left 0.25s ease;
+                box-shadow: 4px 0 20px rgba(0,0,0,0.08);
+            }
+
+            .app-sidebar.mobile-open {
+                left: 0;
+            }
+
+            .mobile-overlay.show {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 40;
+                background: rgba(0,0,0,0.35);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .top-search {
+                display: none;
+            }
+
+            .history-table th,
+            .history-table td {
+                padding: 14px 16px;
+            }
         }
     </style>
 </head>
 
-<body class="text-slate-800">
+<body>
 
-<div class="min-h-screen flex flex-col md:flex-row">
+<div class="min-h-screen flex">
+
+    <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileSidebar()"></div>
 
     <!-- Sidebar -->
-    <aside class="sidebar bg-white border-r border-slate-200 p-6">
+    <aside class="app-sidebar flex flex-col" id="appSidebar">
 
-        <a href="dashboard.php" class="text-2xl font-bold text-indigo-600">
-            Hireva.
-        </a>
+        <div class="h-[72px] flex items-center px-7">
+            <a href="dashboard.php" class="text-2xl font-bold text-[#202124] brand-name">
+                Hireva<span class="text-blue-600">.</span>
+            </a>
+        </div>
 
-        <nav class="mt-10 space-y-2">
+        <div class="px-4 py-4">
+            <a href="create-resume.php"
+               class="sidebar-create flex items-center gap-3 bg-[#c2e7ff] text-[#001d35] rounded-2xl px-5 py-3 font-bold text-sm hover:bg-[#a8d8f5] transition">
+                <span class="text-xl">+</span>
+                <span class="sidebar-text">Create Resume</span>
+            </a>
+        </div>
 
-            <a href="dashboard.php"
-               class="block px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100">
-                Dashboard
+        <nav class="flex-1 py-3">
+
+            <p class="sidebar-heading text-[11px] font-bold text-gray-400 uppercase tracking-wider px-7 mb-3">
+                Workspace
+            </p>
+
+            <a href="dashboard.php" class="sidebar-link">
+                <span class="sidebar-icon">⌂</span>
+                <span class="sidebar-text">Dashboard</span>
             </a>
 
-            <a href="resumes.php"
-               class="block px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100">
-                My Resumes
+            <a href="resumes.php" class="sidebar-link">
+                <span class="sidebar-icon">▤</span>
+                <span class="sidebar-text">My Resumes</span>
             </a>
 
-            <a href="resume-checker.php"
-               class="block px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100">
-                Resume Checker
+            <a href="resume-checker.php" class="sidebar-link">
+                <span class="sidebar-icon">✓</span>
+                <span class="sidebar-text">Resume Checker</span>
             </a>
 
-            <a href="analysis-history.php"
-               class="block px-4 py-3 rounded-xl bg-indigo-50 text-indigo-700 font-semibold">
-                Analysis History
+            <a href="analysis-history.php" class="sidebar-link active">
+                <span class="sidebar-icon">◷</span>
+                <span class="sidebar-text">Analysis History</span>
             </a>
 
-            <a href="subscription.php"
-               class="block px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-100">
-                Subscription
+            <a href="subscription.php" class="sidebar-link">
+                <span class="sidebar-icon">◇</span>
+                <span class="sidebar-text">Subscription</span>
             </a>
 
         </nav>
 
-        <div class="mt-12 border-t pt-5">
-
-            <a href="logout.php"
-               class="block px-4 py-3 rounded-xl text-red-600 hover:bg-red-50">
-                Sign out
+        <div class="border-t border-gray-200 py-4">
+            <a href="logout.php" class="sidebar-link text-red-600 hover:bg-red-50">
+                <span class="sidebar-icon">↪</span>
+                <span class="sidebar-text">Sign out</span>
             </a>
-
         </div>
 
     </aside>
 
+    <!-- Main workspace -->
+    <main class="flex-1 min-w-0">
 
-    <!-- Main Content -->
-    <main class="flex-1 p-5 md:p-10">
+        <!-- Top navigation -->
+        <header class="h-[72px] bg-[#f6f8fc] border-b border-gray-200 flex items-center gap-5 px-5 lg:px-8 sticky top-0 z-30">
 
-        <div class="max-w-6xl mx-auto">
+            <button type="button"
+                    onclick="toggleSidebar()"
+                    class="w-10 h-10 rounded-full hover:bg-gray-200 flex items-center justify-center text-xl"
+                    aria-label="Toggle sidebar">
+                ☰
+            </button>
 
-            <!-- Page Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+            <a href="dashboard.php" class="lg:hidden text-xl font-bold">
+                Hireva<span class="text-blue-600">.</span>
+            </a>
+
+            <div class="flex-1">
+                <input
+                    type="search"
+                    id="pageSearch"
+                    class="top-search"
+                    placeholder="Search your analyses..."
+                    aria-label="Search your analyses"
+                >
+            </div>
+
+            <a href="subscription.php"
+               class="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-blue-700">
+                <span>◇</span>
+                Upgrade
+            </a>
+
+            <div class="w-9 h-9 rounded-full bg-[#d3e3fd] text-[#174ea6] flex items-center justify-center font-bold text-sm">
+                <?= history_escape(strtoupper(substr($user['name'] ?? 'U', 0, 1))) ?>
+            </div>
+
+        </header>
+
+        <!-- Page content -->
+        <div class="max-w-7xl mx-auto p-6 lg:p-10">
+
+            <!-- Page heading -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 mb-8 searchable-section">
 
                 <div>
 
-                    <p class="text-sm font-semibold text-indigo-600 uppercase tracking-wide">
-                        Your Activity
-                    </p>
+                    <div class="flex items-center gap-2 text-sm font-semibold text-blue-700 mb-3">
+                        <span>WORKSPACE</span>
+                        <span class="text-gray-300">/</span>
+                        <span>ANALYSIS HISTORY</span>
+                    </div>
 
-                    <h1 class="text-3xl font-bold mt-2">
+                    <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">
                         Analysis History
                     </h1>
 
-                    <p class="text-slate-500 mt-2">
-                        View and review your previous resume analyses.
+                    <p class="text-gray-500 mt-3">
+                        Review your previous resume checks and track your progress.
                     </p>
 
                 </div>
 
                 <a href="resume-checker.php"
-                   class="inline-block px-5 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-center hover:bg-indigo-700">
+                   class="primary-button inline-flex items-center justify-center gap-2">
+                    <span>+</span>
                     New Analysis
                 </a>
 
             </div>
 
-
             <!-- Statistics -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8 searchable-section">
 
-                <div class="bg-white border border-slate-200 rounded-2xl p-6">
+                <div class="content-card p-6">
 
-                    <p class="text-sm text-slate-500">
-                        Total Analyses
-                    </p>
+                    <div class="flex items-center justify-between">
 
-                    <h2 class="text-3xl font-bold mt-2">
-                        <?= $totalAnalyses ?>
-                    </h2>
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">
+                                Total Analyses
+                            </p>
 
-                    <p class="text-sm text-slate-500 mt-2">
-                        Resume checks completed
-                    </p>
+                            <h2 class="text-4xl font-bold mt-3 tabular-nums">
+                                <?= number_format($totalAnalyses) ?>
+                            </h2>
+
+                            <p class="text-sm text-gray-400 mt-2">
+                                Resume checks completed
+                            </p>
+                        </div>
+
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-2xl">
+                            ▤
+                        </div>
+
+                    </div>
 
                 </div>
 
-                <div class="bg-white border border-slate-200 rounded-2xl p-6">
+                <div class="content-card p-6">
 
-                    <p class="text-sm text-slate-500">
-                        Latest Analysis
-                    </p>
+                    <div class="flex items-center justify-between">
 
-                    <h2 class="text-xl font-bold mt-2">
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">
+                                Latest Analysis
+                            </p>
 
-                        <?php if (!empty($analyses)): ?>
-                            <?= date('d M Y', strtotime($analyses[0]['created_at'])) ?>
-                        <?php else: ?>
-                            Not available
-                        <?php endif; ?>
+                            <h2 class="text-2xl font-bold mt-3">
+                                <?= history_escape($latestAnalysis) ?>
+                            </h2>
 
-                    </h2>
+                            <p class="text-sm text-gray-400 mt-2">
+                                Your most recent resume check
+                            </p>
+                        </div>
 
-                    <p class="text-sm text-slate-500 mt-2">
-                        Date of your most recent resume check
-                    </p>
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl">
+                            ◷
+                        </div>
+
+                    </div>
 
                 </div>
 
             </div>
 
+            <!-- Analysis history -->
+            <section class="content-card overflow-hidden searchable-section">
 
-            <!-- Analysis List -->
-            <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="p-6 lg:p-7 border-b border-gray-100">
 
-                <div class="p-6 border-b border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
-                    <h2 class="text-xl font-bold">
-                        Previous Analyses
-                    </h2>
+                        <div>
+                            <h2 class="text-xl font-bold">
+                                Previous Analyses
+                            </h2>
 
-                    <p class="text-sm text-slate-500 mt-1">
-                        Your saved resume checking reports.
-                    </p>
+                            <p class="text-sm text-gray-500 mt-1">
+                                Your saved resume checking reports.
+                            </p>
+                        </div>
+
+                        <span class="text-sm text-gray-500">
+                            <?= number_format($totalAnalyses) ?> <?= $totalAnalyses === 1 ? 'report' : 'reports' ?>
+                        </span>
+
+                    </div>
 
                 </div>
-
 
                 <?php if (!empty($analyses)): ?>
 
                     <div class="overflow-x-auto">
 
-                        <table class="w-full text-left">
+                        <table class="history-table w-full min-w-[760px]">
 
-                            <thead class="bg-slate-50 text-slate-500 text-sm">
+                            <thead class="bg-[#f8fafd] text-gray-500 text-xs uppercase tracking-wide">
 
                                 <tr>
-
-                                    <th class="px-6 py-4 font-semibold">
-                                        Job Title
-                                    </th>
-
-                                    <th class="px-6 py-4 font-semibold">
-                                        Resume
-                                    </th>
-
-                                    <th class="px-6 py-4 font-semibold">
-                                        Match Score
-                                    </th>
-
-                                    <th class="px-6 py-4 font-semibold">
-                                        Date
-                                    </th>
-
-                                    <th class="px-6 py-4 font-semibold">
-                                        Action
-                                    </th>
-
+                                    <th class="font-semibold">Job Title</th>
+                                    <th class="font-semibold">Resume</th>
+                                    <th class="font-semibold">Match Score</th>
+                                    <th class="font-semibold">Date</th>
+                                    <th class="font-semibold">Action</th>
                                 </tr>
 
                             </thead>
 
-
-                            <tbody class="divide-y divide-slate-100">
+                            <tbody class="divide-y divide-gray-100">
 
                                 <?php foreach ($analyses as $analysis): ?>
 
@@ -242,55 +469,50 @@ function history_escape($value) {
                                     $score = max(0, min(100, (int) $analysis['overall_score']));
 
                                     if ($score >= 75) {
-                                        $scoreClass = 'bg-green-100 text-green-700';
+                                        $scoreClass = 'bg-green-50 text-green-700';
                                     } elseif ($score >= 50) {
-                                        $scoreClass = 'bg-yellow-100 text-yellow-700';
+                                        $scoreClass = 'bg-yellow-50 text-yellow-700';
                                     } else {
-                                        $scoreClass = 'bg-red-100 text-red-700';
+                                        $scoreClass = 'bg-red-50 text-red-700';
                                     }
                                     ?>
 
-                                    <tr class="hover:bg-slate-50">
+                                    <tr>
 
-                                        <td class="px-6 py-5">
-
-                                            <p class="font-semibold">
+                                        <td>
+                                            <p class="font-semibold text-gray-800">
                                                 <?= history_escape($analysis['job_title'] ?: 'Untitled Job') ?>
                                             </p>
-
                                         </td>
 
-
-                                        <td class="px-6 py-5 text-sm text-slate-600">
-
-                                            <?= history_escape($analysis['resume_title'] ?: 'Deleted Resume') ?>
-
+                                        <td>
+                                            <p class="text-sm text-gray-600">
+                                                <?= history_escape($analysis['resume_title'] ?: 'Deleted Resume') ?>
+                                            </p>
                                         </td>
 
-
-                                        <td class="px-6 py-5">
-
-                                            <span class="inline-block px-3 py-1 rounded-full text-sm font-semibold <?= $scoreClass ?>">
+                                        <td>
+                                            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold <?= $scoreClass ?>">
                                                 <?= $score ?>%
                                             </span>
-
                                         </td>
 
+                                        <td>
+                                            <p class="text-sm text-gray-500 whitespace-nowrap">
+                                                <?= date('d M Y', strtotime($analysis['created_at'])) ?>
+                                            </p>
 
-                                        <td class="px-6 py-5 text-sm text-slate-500 whitespace-nowrap">
-
-                                            <?= date('d M Y, h:i A', strtotime($analysis['created_at'])) ?>
-
+                                            <p class="text-xs text-gray-400 mt-1">
+                                                <?= date('h:i A', strtotime($analysis['created_at'])) ?>
+                                            </p>
                                         </td>
 
-
-                                        <td class="px-6 py-5">
-
+                                        <td>
                                             <a href="analysis-result.php?id=<?= (int) $analysis['id'] ?>"
-                                               class="text-indigo-600 font-semibold hover:text-indigo-800 whitespace-nowrap">
+                                               class="inline-flex items-center gap-2 text-sm font-bold text-blue-700 hover:text-blue-900 whitespace-nowrap">
                                                 View Results
+                                                <span>→</span>
                                             </a>
-
                                         </td>
 
                                     </tr>
@@ -305,49 +527,78 @@ function history_escape($value) {
 
                 <?php else: ?>
 
-                    <div class="p-12 text-center">
+                    <div class="p-10 lg:p-16 text-center">
 
-                        <div class="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mx-auto mb-5">
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 class="w-8 h-8 text-indigo-600"
-                                 fill="none"
-                                 viewBox="0 0 24 24"
-                                 stroke="currentColor">
-
-                                <path stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      stroke-width="1.8"
-                                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-
-                            </svg>
-
+                        <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-5 text-3xl text-blue-700">
+                            ▤
                         </div>
 
-                        <h3 class="text-xl font-bold">
+                        <h3 class="text-xl font-bold text-gray-800">
                             No analyses yet
                         </h3>
 
-                        <p class="text-slate-500 mt-2 max-w-md mx-auto">
+                        <p class="text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">
                             You haven't checked a resume against a job description yet. Start your first analysis to see your results here.
                         </p>
 
                         <a href="resume-checker.php"
-                           class="inline-block mt-6 px-6 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700">
+                           class="primary-button inline-flex items-center gap-2 mt-6">
                             Check My Resume
+                            <span>→</span>
                         </a>
 
                     </div>
 
                 <?php endif; ?>
 
-            </div>
+            </section>
+
+            <p class="text-xs text-gray-400 text-center mt-8">
+                Hireva Resume Analysis
+            </p>
 
         </div>
 
     </main>
 
 </div>
+
+<script>
+    const sidebar = document.getElementById('appSidebar');
+    const overlay = document.getElementById('mobileOverlay');
+
+    function toggleSidebar() {
+        if (window.innerWidth < 1024) {
+            toggleMobileSidebar();
+        } else {
+            sidebar.classList.toggle('collapsed');
+        }
+    }
+
+    function toggleMobileSidebar() {
+        sidebar.classList.toggle('mobile-open');
+        overlay.classList.toggle('show');
+    }
+
+    // Search analysis history.
+    const pageSearch = document.getElementById('pageSearch');
+
+    if (pageSearch) {
+        pageSearch.addEventListener('input', function () {
+
+            const searchTerm = this.value.toLowerCase();
+
+            document.querySelectorAll('.searchable-section').forEach(section => {
+
+                section.style.display = section.innerText.toLowerCase().includes(searchTerm)
+                    ? ''
+                    : 'none';
+
+            });
+
+        });
+    }
+</script>
 
 </body>
 </html>
